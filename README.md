@@ -26,7 +26,7 @@ dependencies, no network). It reads 10 scrambled cubes from
 Deterministic: fixed node budgets, fixed move orders, no clock, no
 randomness — two runs write byte-identical output.
 
-Practice set: average 19.5 moves, score 662,198 of 1,000,000 in
-about 23 s (60 s budget). Every practice cube is at its optimal
-length (verified by exhaustive searches: no shorter solution exists
-for any of the ten).
+Practice set: average 19.6 moves, score 657,337 of 1,000,000 in
+about 18 s (60 s budget). Nine of the ten practice cubes are at
+their optimal length (verified by exhaustive searches: no shorter
+solution exists for them); i008 is one move above optimal.
