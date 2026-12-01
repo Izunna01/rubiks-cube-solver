@@ -14,8 +14,10 @@ const FACE_OF = (m: number): number => (m / 3) | 0;
 const OPP = [3, 4, 5, 0, 1, 2]; // opposite face of U,R,F,D,L,B
 
 export interface SolveOpts {
-  /** Per-attempt node cap (shift 5 gets the full cap, other shifts 2/3). */
+  /** Per-attempt node cap for stage 1 (shift 5 gets the full cap, others 2/3). */
   nodeBudget: number;
+  /** Per-attempt node cap for stage 2's shift 5 (default 4500000). */
+  stage2Budget?: number;
   /** Per-cube node pool across all attempts (default: no pool). */
   totalBudget?: number;
   firstTotal: number; maxTotal: number;
@@ -135,13 +137,12 @@ export function solve(start: Cubie, T: Tables, opts: SolveOpts): number[] {
   let best: number[] | null = null;
   let totalNodes = 0, totalNodes1 = 0, totalNodes2 = 0;
   let pool = opts.totalBudget ?? Infinity;
-  // One bounded search at a given total length and move-order shift.
+  // One bounded search at a given total length, move-order shift and cap.
   // Resets the working state first: a successful search unwinds without
-  // restoring it. The attempt's cap is the shift's share of the pool.
-  const attempt = (total: number, sh: number): number[] | null => {
+  // restoring it. The cap is also limited by the remaining pool.
+  const attempt = (total: number, sh: number, cap: number): number[] | null => {
     if (pool <= 0) return null;
     setShift(sh);
-    const cap = sh === 5 ? opts.nodeBudget : (opts.nodeBudget * 2) / 3;
     budget = Math.min(cap, pool);
     const fresh = clone(start);
     state.cp = fresh.cp; state.co = fresh.co; state.ep = fresh.ep; state.eo = fresh.eo;
@@ -157,9 +158,10 @@ export function solve(start: Cubie, T: Tables, opts: SolveOpts): number[] {
   };
   // Stage 1: first solution, starting near the expected optimum.
   // Shift 5 first (it found every tested optimum fastest), then 4, 3.
+  const cap1 = (sh: number): number => (sh === 5 ? opts.nodeBudget : (opts.nodeBudget * 2) / 3);
   for (let total = Math.max(opts.firstTotal, lb); total <= opts.maxTotal && !best; total++) {
     for (const sh of [5, 4, 3]) {
-      best = attempt(total, sh);
+      best = attempt(total, sh, cap1(sh));
       if (best) break;
     }
   }
@@ -173,8 +175,9 @@ export function solve(start: Cubie, T: Tables, opts: SolveOpts): number[] {
   while (best.length > lb && pool > 0) {
     const target = best.length - 1;
     let improved = false;
+    const cap2 = (sh: number): number => (sh === 5 ? (opts.stage2Budget ?? 4500000) : 2000000);
     for (const sh of [5, 4]) {
-      const cand = attempt(target, sh);
+      const cand = attempt(target, sh, cap2(sh));
       if (cand && cand.length < best.length && solvesIt(start, cand)) { best = cand; improved = true; break; }
     }
     if (!improved) break;
